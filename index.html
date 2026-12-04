@@ -4,7 +4,7 @@
 <base target="_blank">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Canvas Sync V1.4</title>
+<title>Canvas Sync V1.4.1</title>
 
 <style>
 :root {
@@ -784,7 +784,7 @@ main {
     <div class="logo">C</div>
 
     <div class="login-heading">
-      <div class="eyebrow">Intelligence update · V1.4</div>
+      <div class="eyebrow">Intelligence update · V1.4.1</div>
       <h1>Welcome to Canvas Sync</h1>
       <p>A smarter way to organize schoolwork.</p>
     </div>
@@ -818,7 +818,7 @@ main {
       <div class="logo">C</div>
       <div class="brand-text">
         <strong>Canvas Sync</strong>
-        <small>Intelligence · V1.4</small>
+        <small>Intelligence · V1.4.1</small>
       </div>
     </div>
 
@@ -863,7 +863,7 @@ main {
     </button>
 
     <div class="sidebar-footer">
-      Canvas Sync V1.4<br>
+      Canvas Sync V1.4.1<br>
       Your academic workspace.
     </div>
 
@@ -1151,11 +1151,11 @@ main {
 
             <p>
               Missing assignments within this period stay visible.
-              Older assignments are archived, not deleted.
+              Older assignments are archived, not deleted. Local preference changes are restored with saved assignments, but a new sync reloads server preferences.
             </p>
 
             <button class="primary" id="saveSettingsButton"
-              onclick="saveSettings()">Save preferences for this tab</button>
+              onclick="saveSettings()">Save preferences</button>
           </div>
 
           <div class="setting">
@@ -1167,10 +1167,17 @@ main {
           </div>
 
           <div class="setting">
+            <strong>Saved assignments</strong>
+            <p>Only enable on a private device with school permission. Anyone using this browser profile can access saved schoolwork. Scores and AI chats are not saved. Saved data expires after 7 days.</p>
+            <label class="checkline"><input type="checkbox" id="rememberAssignments" onchange="changeStorage()"> Remember assignments on this browser</label>
+            <button onclick="clearSaved()">Clear saved data</button>
+            <p id="storageStatus" role="status"></p>
+          </div>
+          <div class="setting">
             <strong>AI privacy</strong>
             <p>
               AI is optional and runs on your device.
-              Assignment data is held in this tab.
+              Assignment data stays in this tab unless saved assignments is enabled.
               AI requests are not made automatically.
             </p>
 
@@ -1179,13 +1186,13 @@ main {
 
           <div class="setting">
             <strong>Canvas connection</strong>
-            <p>Clear this tab. To remove your saved token, disconnect on the original dashboard.</p>
+            <p>Clear this tab and saved assignments. To remove your saved token, disconnect on the original dashboard.</p>
 
             <button class="danger" id="disconnectButton"
               onclick="disconnect()">Disconnect account</button>
           </div>
 
-          <small>Canvas Sync · Version 1.4</small>
+          <small>Canvas Sync · Version 1.4.1</small>
         </div>
 
       </section>
@@ -1316,6 +1323,43 @@ function applyPreferences(data) {
 const APP_URL='https://script.google.com/macros/s/AKfycbyd9a-OtW_kFfXqprk7WxqCKoQfIdlr3GIVs3X_UP-q_QjjCrOS39q7M6_YbVETJVAXEg/exec';
 const BRIDGE_ORIGIN='https://n-g6nlq6xait6smzti5o4uorjuzeegfkp4sje5xzq-0lu-script.googleusercontent.com';
 let pending=null, timer=null;
+const STORAGE_KEY="canvas-sync-v141-snapshot";
+let lastSynced=null;
+function clearSaved(){
+  $("rememberAssignments").checked=false;
+  try {localStorage.removeItem(STORAGE_KEY); $("storageStatus").textContent="Saved data cleared. Current tab is unchanged.";}
+  catch(e){$("storageStatus").textContent="Could not clear browser storage. Clear site data in Chrome settings.";}
+}
+function persist(){
+  if(!$("rememberAssignments").checked)return;
+  if(!hasSynced||!lastSynced){$("storageStatus").textContent="Sync assignments to save them.";return;}
+  try{
+    const data=assignments.map(({score,points,...a})=>a);
+    localStorage.setItem(STORAGE_KEY,JSON.stringify({assignments:data,preferences,lastSynced}));
+    $("storageStatus").textContent="Saved on this browser (without scores).";
+  }catch(e){$("storageStatus").textContent="Could not save assignments. Browser storage may be full or disabled.";}
+}
+function changeStorage(){if($("rememberAssignments").checked)persist();else clearSaved();}
+function restoreSaved(){
+  try{
+    const raw=localStorage.getItem(STORAGE_KEY);if(!raw)return;
+    const d=JSON.parse(raw);const time=Date.parse(d.lastSynced);
+    if(!Number.isFinite(time)||time>Date.now()||Date.now()-time>7*86400000||!Array.isArray(d.assignments)||d.assignments.length>5000)throw Error("Expired or invalid saved data");
+    assignments=d.assignments.map(a=>{
+      if(!/^\d+$/.test(a.id)||!/^\d+$/.test(a.courseId)||typeof a.name!=="string"||typeof a.course!=="string")throw Error("Invalid assignment");
+      return {id:a.id,courseId:a.courseId,key:a.courseId+":"+a.id,name:a.name.slice(0,250),course:a.course.slice(0,150),due:typeof a.due==="string"&&Number.isFinite(Date.parse(a.due))?a.due:null,status:String(a.status).slice(0,40),score:null,points:null};
+    });
+    applyPreferences(d.preferences);lastSynced=d.lastSynced;hasSynced=true;
+    $("rememberAssignments").checked=true;
+    $("courseFilter").replaceChildren(new Option("All courses","all"));
+    for(const [id,name] of new Map(assignments.map(a=>[a.courseId,a.course])))$("courseFilter").add(new Option(name,id));
+    $("accountName").textContent="Saved assignments · connection not verified";
+    $("welcome").textContent="Welcome back";
+    $("syncStatus").textContent="Restored saved assignments · Last synced: "+new Date(time).toLocaleString()+" · Sync for updates";
+    $("storageStatus").textContent="Saved assignments restored.";
+  }catch(e){assignments=[];hasSynced=false;lastSynced=null;applyPreferences(null);clearSaved();}
+}
+
 function finishSync(error){
  clearTimeout(timer); if(pending){try{pending.popup.close()}catch(e){}} pending=null;
  setBusy(false); $("syncButton").textContent="Sync assignments";
@@ -1335,12 +1379,12 @@ window.addEventListener("message",e=>{
  try{if(e.source.top!==pending.popup)return; const d=e.data;
  if(!Array.isArray(d.assignments)||d.assignments.length>5000)throw Error("Invalid assignments");
  const next=d.assignments.map(a=>{if(!/^\d+$/.test(a.id)||!/^\d+$/.test(a.courseId)||typeof a.name!=="string"||typeof a.course!=="string")throw Error("Invalid assignment");return {id:a.id,courseId:a.courseId,key:a.courseId+":"+a.id,name:a.name.slice(0,250),course:a.course.slice(0,150),due:typeof a.due==="string"&&Number.isFinite(Date.parse(a.due))?a.due:null,status:String(a.status).slice(0,40),score:Number.isFinite(a.score)?a.score:null,points:Number.isFinite(a.points)?a.points:null};});
- if(!hasSynced)applyPreferences(d.preferences); assignments=next;hasSynced=true;selected.clear();selectionMode=false;
+ applyPreferences(d.preferences); assignments=next;lastSynced=new Date().toISOString();hasSynced=true;selected.clear();selectionMode=false;
  $("courseFilter").replaceChildren(new Option("All courses","all"));
  for(const [id,name] of new Map(next.map(a=>[a.courseId,a.course])))$("courseFilter").add(new Option(name,id));
  $("accountName").textContent="Canvas connected";$("welcome").textContent="Welcome back";
  $("syncStatus").textContent=next.length+" imported · "+new Date().toLocaleString()+ (d.failedCourses?" · Some courses failed":"")+(d.total>next.length?" · Import capped":"");
- finishSync();render();renderPlanner();clearChat();toast("Assignments synced.");
+ finishSync();persist();render();renderPlanner();clearChat();toast("Assignments synced.");
  }catch(err){finishSync("Transfer rejected: "+err.message);}
 });
 function group(a) {
@@ -1499,7 +1543,7 @@ function updateSelection() {
   $("bulkButton").disabled=busy||selected.size===0;
 }
 
-function bulkAction(){if(busy||!selected.size)return;const hidden=new Set(preferences.hidden);for(const id of selected){if(currentTab==="hidden")hidden.delete(id);else hidden.add(id);}preferences.hidden=[...hidden];selected.clear();selectionMode=false;render();renderPlanner();toast("Updated for this tab.");}
+function bulkAction(){if(busy||!selected.size)return;const hidden=new Set(preferences.hidden);for(const id of selected){if(currentTab==="hidden")hidden.delete(id);else hidden.add(id);}preferences.hidden=[...hidden];selected.clear();selectionMode=false;render();renderPlanner();persist();toast("Assignment visibility updated.");}
 function courseColor(id) {
   let hash=0;
 
@@ -1649,7 +1693,7 @@ function updateRetentionLabel() {
   $("retention").disabled=!$("cleanupToggle").checked;
 }
 
-function saveSettings(){if(busy)return;applyPreferences({...preferences,cleanup:$("cleanupToggle").checked,days:Number($("retention").value)});selected.clear();render();renderPlanner();toast("Preferences saved for this tab.");}
+function saveSettings(){if(busy)return;applyPreferences({...preferences,cleanup:$("cleanupToggle").checked,days:Number($("retention").value)});selected.clear();render();renderPlanner();persist();toast("Preferences updated.");}
 const options={expectedInputs:[{type:"text",languages:["en"]}],expectedOutputs:[{type:"text",languages:["en"]}]};
 async function refreshAIUsage(){try{$("aiUsage").textContent="Chrome AI: "+await LanguageModel.availability(options);}catch(e){$("aiUsage").textContent="Chrome AI unavailable";}}
 function addMessage(role,text) {
@@ -1756,8 +1800,8 @@ async function sendMessage(){
  history.push({role:"user",content:q},{role:"assistant",content:msg.textContent.slice(0,1500)});history=history.slice(-2);
  }catch(e){msg.textContent="Unable to respond: "+e.message;}finally{clearTimeout(timeout);if(session)session.destroy();setAIBusy(false);}}
 $("question").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();sendMessage();}});
-function disconnect(){if(busy||aiBusy)return;assignments=[];hasSynced=false;selected.clear();applyPreferences(null);$("courseFilter").replaceChildren(new Option("All courses","all"));$("accountName").textContent="Not connected";$("syncStatus").textContent="Disconnected from this tab";$("aiConsent").checked=false;$("includeGrades").checked=false;clearChat();render();renderPlanner();toast("Local data cleared.");}
-$("loading").hidden=true;$("login").hidden=true;$("app").hidden=false;$("accountName").textContent="Not connected";$("syncStatus").textContent="Connect on the original dashboard first, then click Sync assignments.";applyPreferences(null);render();renderPlanner();refreshAIUsage();
+function disconnect(){if(busy||aiBusy)return;clearSaved();lastSynced=null;assignments=[];hasSynced=false;selected.clear();applyPreferences(null);$("courseFilter").replaceChildren(new Option("All courses","all"));$("accountName").textContent="Not connected";$("syncStatus").textContent="Disconnected from this tab";$("aiConsent").checked=false;$("includeGrades").checked=false;clearChat();render();renderPlanner();toast("Local data cleared.");}
+$("loading").hidden=true;$("login").hidden=true;$("app").hidden=false;$("accountName").textContent="Not connected";$("syncStatus").textContent="Connect on the original dashboard first, then click Sync assignments.";applyPreferences(null);restoreSaved();render();renderPlanner();refreshAIUsage();
 </script>
 
 </body>
