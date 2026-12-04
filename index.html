@@ -1,102 +1,417 @@
- <!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Canvas Intelligence Test</title>
+<title>Canvas Intelligence V1.4</title>
 <style>
+:root {
+  --bg: #f5f7fc;
+  --surface: #fff;
+  --soft: #eef2f9;
+  --text: #172033;
+  --muted: #788397;
+  --border: #e3e8f1;
+  --gradient: linear-gradient(125deg,#4569ed,#8660ef);
+}
+body.dark {
+  --bg: #0e111a;
+  --surface: #171c29;
+  --soft: #202638;
+  --text: #eef1fa;
+  --muted: #929db3;
+  --border: #2a3245;
+}
 * { box-sizing: border-box; }
 body {
-  background: #0e111a;
-  color: white;
-  font-family: Arial, sans-serif;
-  display: grid;
-  place-items: center;
-  min-height: 100vh;
   margin: 0;
-  padding: 20px;
+  background: var(--bg);
+  color: var(--text);
+  font-family: -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+  transition: background .3s,color .3s;
 }
-.card {
-  background: #171c29;
-  border: 1px solid #303747;
-  border-radius: 24px;
-  padding: 32px;
-  width: 100%;
-  max-width: 500px;
+header {
+  padding: 18px 25px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
 }
-p { color: #a4adbf; line-height: 1.6; }
+.brand { display:flex; align-items:center; gap:12px; }
+.logo {
+  width:44px;
+  height:44px;
+  display:grid;
+  place-items:center;
+  background:var(--gradient);
+  color:white;
+  border-radius:14px;
+  font-size:24px;
+  font-weight:800;
+}
+main {
+  max-width:900px;
+  margin:auto;
+  padding:24px;
+}
+.hero,.chat {
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-radius:24px;
+  padding:25px;
+  animation:rise .5s ease both;
+}
+.hero { text-align:center; }
+.orb {
+  width:75px;
+  height:75px;
+  margin:10px auto 24px;
+  border-radius:26px;
+  background:var(--gradient);
+  box-shadow:0 8px 40px #7566ed50;
+  display:grid;
+  place-items:center;
+  color:white;
+  font-size:36px;
+  animation:float 4s ease-in-out infinite;
+}
+h1 { letter-spacing:-1px; }
+p,small { color:var(--muted); }
+.eyebrow {
+  font-size:11px;
+  letter-spacing:1.5px;
+  text-transform:uppercase;
+  color:var(--muted);
+}
+.actions {
+  display:grid;
+  grid-template-columns:repeat(2,1fr);
+  gap:12px;
+  margin:20px 0;
+}
 button {
-  background: #4569ed;
-  color: white;
-  border: none;
-  padding: 14px 24px;
-  border-radius: 12px;
-  font-size: 15px;
-  cursor: pointer;
-  width: 100%;
+  font:inherit;
+  color:var(--text);
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-radius:12px;
+  padding:12px 16px;
+  cursor:pointer;
+  transition:transform .2s;
 }
-button:disabled { opacity: .5; }
-#result {
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-  line-height: 1.6;
+button:hover { transform:translateY(-2px); }
+button:disabled { opacity:.5; cursor:not-allowed; }
+.actions button { text-align:left; padding:20px; }
+.actions small { display:block; margin-top:8px; }
+.primary {
+  background:var(--gradient);
+  color:white;
+  border:none;
+}
+.chat-header {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+}
+#messages {
+  min-height:180px;
+  max-height:500px;
+  overflow-y:auto;
+  display:flex;
+  flex-direction:column;
+  gap:16px;
+  padding:18px 0;
+}
+.message {
+  max-width:90%;
+  padding:15px 18px;
+  border-radius:16px;
+  line-height:1.7;
+  white-space:pre-wrap;
+  overflow-wrap:anywhere;
+  background:var(--soft);
+  animation:rise .25s ease both;
+}
+.user {
+  align-self:flex-end;
+  background:var(--gradient);
+  color:white;
+}
+.assistant { align-self:flex-start; }
+.composer {
+  display:flex;
+  gap:10px;
+  padding:8px;
+  background:var(--soft);
+  border-radius:16px;
+}
+textarea {
+  flex:1;
+  min-width:0;
+  border:0;
+  outline:none;
+  padding:12px;
+  resize:vertical;
+  background:transparent;
+  color:var(--text);
+  font:inherit;
+}
+#status { font-size:13px; }
+.footer {
+  font-size:12px;
+  text-align:center;
+  line-height:1.6;
+}
+@keyframes float {
+  50% { transform:translateY(-8px); }
+}
+@keyframes rise {
+  from { opacity:0; transform:translateY(12px); }
+  to { opacity:1; transform:translateY(0); }
+}
+@media(max-width:600px) {
+  main { padding:12px; }
+  .actions { grid-template-columns:1fr; }
+  header { padding:12px; }
+}
+@media(prefers-reduced-motion:reduce) {
+  *,*::before,*::after {
+    animation:none!important;
+    transition:none!important;
+  }
 }
 </style>
 </head>
 <body>
-<div class="card">
-  <h1>Canvas Intelligence</h1>
-  <p>V1.4 · Local AI compatibility test</p>
-  <button id="test">Test AI Engine</button>
-  <p id="result">Waiting to initialize...</p>
-</div>
+
+<header>
+  <div class="brand">
+    <div class="logo">C</div>
+    <div>
+      <strong>Canvas Intelligence</strong><br>
+      <small>Chrome Edition · V1.4</small>
+    </div>
+  </div>
+  <button onclick="toggleTheme()">Switch theme</button>
+</header>
+
+<main>
+  <section class="hero">
+    <div class="orb">✦</div>
+    <div class="eyebrow">On-device intelligence</div>
+    <h1>How can I help you study?</h1>
+    <p>Plan, learn and organize your schoolwork.</p>
+    <p id="status" role="status">Checking AI availability...</p>
+  </section>
+
+  <div class="actions">
+    <button onclick="quickAsk('Help me create a realistic study schedule.')">
+      <strong>Plan my day</strong>
+      <small>Create a manageable study routine.</small>
+    </button>
+    <button onclick="quickAsk('Help me prioritize my schoolwork.')">
+      <strong>Prioritize tasks</strong>
+      <small>Decide what to work on first.</small>
+    </button>
+    <button onclick="quickAsk('Teach me effective study techniques.')">
+      <strong>Study smarter</strong>
+      <small>Explore effective learning methods.</small>
+    </button>
+    <button onclick="quickAsk('Help me prepare for an upcoming test.')">
+      <strong>Test preparation</strong>
+      <small>Build a useful review strategy.</small>
+    </button>
+  </div>
+
+  <section class="chat">
+    <div class="chat-header">
+      <strong>AI conversation</strong>
+      <button id="clear" onclick="clearChat()">Clear chat</button>
+    </div>
+
+    <div id="messages" aria-live="polite">
+      <div class="message assistant">Ask me about studying, planning or understanding your schoolwork.</div>
+    </div>
+
+    <div class="composer">
+      <textarea id="question" rows="2" maxlength="1500"
+        placeholder="Ask about your schoolwork..."></textarea>
+      <button id="send" class="primary" onclick="sendMessage()">Send</button>
+    </div>
+
+    <p class="footer">
+      Powered by Chrome's on-device AI.<br>
+      Canvas assignment connection is not enabled yet.
+      AI can make mistakes. Never enter passwords or access tokens.
+    </p>
+  </section>
+</main>
+
 <script>
-const button = document.getElementById("test");
-const result = document.getElementById("result");
+const $ = id => document.getElementById(id);
 
-button.onclick = async () => {
-  button.disabled = true;
-  let session;
+let session = null;
+let busy = false;
 
+const options = {
+  expectedInputs: [{type:"text",languages:["en"]}],
+  expectedOutputs: [{type:"text",languages:["en"]}]
+};
+
+const instructions = [
+  "You are Canvas Intelligence, an academic study assistant.",
+  "Provide age-appropriate educational support.",
+  "Help students learn rather than complete graded work for them.",
+  "Recommend manageable study schedules and regular breaks.",
+  "Never request credentials or private information.",
+  "Do not invent assignments, deadlines or grades.",
+  "You do not currently have access to Canvas assignments.",
+  "Keep responses clear and organized."
+].join(" ");
+
+async function checkAI() {
   try {
     if (!("LanguageModel" in window)) {
-      throw new Error("Chrome AI is not supported.");
+      $("status").textContent = "Chrome AI is not supported.";
+      $("send").disabled = true;
+      return;
     }
 
-    const options = {
-      expectedInputs: [
-        { type: "text", languages: ["en"] }
-      ],
-      expectedOutputs: [
-        { type: "text", languages: ["en"] }
-      ]
-    };
+    const availability = await LanguageModel.availability(options);
 
-    const status = await LanguageModel.availability(options);
-    result.textContent = "AI status: " + status;
+    if (availability === "unavailable") {
+      $("status").textContent = "Chrome AI is unavailable.";
+      $("send").disabled = true;
+    } else {
+      $("status").textContent =
+        availability === "available"
+        ? "Local AI available"
+        : "AI model requires initialization or download";
+    }
+  } catch(error) {
+    $("status").textContent = "Unable to check AI compatibility.";
+  }
+}
 
-    if (status === "unavailable") {
-      throw new Error("AI engine unavailable.");
+function addMessage(role,text) {
+  const node = document.createElement("div");
+  node.className = "message " + role;
+  node.textContent = text;
+  $("messages").appendChild(node);
+  $("messages").scrollTop = $("messages").scrollHeight;
+  return node;
+}
+
+async function sendMessage() {
+  const question = $("question").value.trim();
+  if (!question || busy) return;
+
+  busy = true;
+  $("send").disabled = true;
+  $("clear").disabled = true;
+  $("question").value = "";
+
+  addMessage("user",question);
+  const response = addMessage("assistant","Preparing local AI...");
+
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(),120000);
+
+  try {
+    if (!session) {
+      session = await LanguageModel.create({
+        ...options,
+        signal:controller.signal,
+        initialPrompts:[
+          {role:"system",content:instructions}
+        ],
+        monitor(m) {
+          m.addEventListener("downloadprogress",e => {
+            response.textContent =
+              "Downloading AI model: " +
+              Math.round(e.loaded * 100) + "%";
+          });
+        }
+      });
     }
 
-    session = await LanguageModel.create(options);
-    result.textContent = "Generating response...\n\n";
+    $("status").textContent = "Generating locally...";
+    response.textContent = "";
 
-    const stream = session.promptStreaming(
-      "Introduce yourself as Canvas Intelligence and give three short study tips."
-    );
+    const stream = session.promptStreaming(question,{
+      signal:controller.signal
+    });
 
     for await (const chunk of stream) {
-      result.textContent += chunk;
+      response.textContent += chunk;
+      $("messages").scrollTop = $("messages").scrollHeight;
     }
 
-  } catch (error) {
-    result.textContent = "Error: " + error.message;
+    if (!response.textContent.trim()) {
+      response.textContent = "The AI returned an empty response.";
+    }
+
+    $("status").textContent = "Local AI ready";
+
+  } catch(error) {
+    response.textContent = controller.signal.aborted
+      ? "The request timed out. Please try again."
+      : "Unable to respond: " + error.message;
+
+    if (session) {
+      try { session.destroy(); } catch(e) {}
+      session = null;
+    }
+
+    $("status").textContent = "AI request unsuccessful";
   } finally {
-    session?.destroy();
-    button.disabled = false;
+    clearTimeout(timeout);
+    busy = false;
+    $("send").disabled = false;
+    $("clear").disabled = false;
   }
-};
+}
+
+function quickAsk(question) {
+  if (busy) return;
+  $("question").value = question;
+  sendMessage();
+}
+
+function clearChat() {
+  if (busy) return;
+
+  if (session) {
+    session.destroy();
+    session = null;
+  }
+
+  $("messages").replaceChildren();
+  addMessage("assistant","Conversation cleared. How can I help?");
+}
+
+function toggleTheme() {
+  document.body.classList.toggle("dark");
+  try {
+    localStorage.setItem("canvas-theme",
+      document.body.classList.contains("dark") ? "dark" : "light");
+  } catch(e) {}
+}
+
+try {
+  document.body.classList.toggle("dark",
+    localStorage.getItem("canvas-theme") === "dark");
+} catch(e) {}
+
+$("question").addEventListener("keydown",e => {
+  if (e.key === "Enter" && !e.shiftKey) {
+    e.preventDefault();
+    sendMessage();
+  }
+});
+
+checkAI();
 </script>
 </body>
 </html>
