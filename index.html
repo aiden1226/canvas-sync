@@ -1,0 +1,102 @@
+ <!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Canvas Intelligence Test</title>
+<style>
+* { box-sizing: border-box; }
+body {
+  background: #0e111a;
+  color: white;
+  font-family: Arial, sans-serif;
+  display: grid;
+  place-items: center;
+  min-height: 100vh;
+  margin: 0;
+  padding: 20px;
+}
+.card {
+  background: #171c29;
+  border: 1px solid #303747;
+  border-radius: 24px;
+  padding: 32px;
+  width: 100%;
+  max-width: 500px;
+}
+p { color: #a4adbf; line-height: 1.6; }
+button {
+  background: #4569ed;
+  color: white;
+  border: none;
+  padding: 14px 24px;
+  border-radius: 12px;
+  font-size: 15px;
+  cursor: pointer;
+  width: 100%;
+}
+button:disabled { opacity: .5; }
+#result {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  line-height: 1.6;
+}
+</style>
+</head>
+<body>
+<div class="card">
+  <h1>Canvas Intelligence</h1>
+  <p>V1.4 · Local AI compatibility test</p>
+  <button id="test">Test AI Engine</button>
+  <p id="result">Waiting to initialize...</p>
+</div>
+<script>
+const button = document.getElementById("test");
+const result = document.getElementById("result");
+
+button.onclick = async () => {
+  button.disabled = true;
+  let session;
+
+  try {
+    if (!("LanguageModel" in window)) {
+      throw new Error("Chrome AI is not supported.");
+    }
+
+    const options = {
+      expectedInputs: [
+        { type: "text", languages: ["en"] }
+      ],
+      expectedOutputs: [
+        { type: "text", languages: ["en"] }
+      ]
+    };
+
+    const status = await LanguageModel.availability(options);
+    result.textContent = "AI status: " + status;
+
+    if (status === "unavailable") {
+      throw new Error("AI engine unavailable.");
+    }
+
+    session = await LanguageModel.create(options);
+    result.textContent = "Generating response...\n\n";
+
+    const stream = session.promptStreaming(
+      "Introduce yourself as Canvas Intelligence and give three short study tips."
+    );
+
+    for await (const chunk of stream) {
+      result.textContent += chunk;
+    }
+
+  } catch (error) {
+    result.textContent = "Error: " + error.message;
+  } finally {
+    session?.destroy();
+    button.disabled = false;
+  }
+};
+</script>
+</body>
+</html>
