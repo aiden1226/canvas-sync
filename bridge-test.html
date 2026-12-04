@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Canvas Bridge Test</title>
+<style>
+body {
+  background: #0e111a;
+  color: white;
+  font-family: Arial, sans-serif;
+  text-align: center;
+  padding: 60px 20px;
+}
+button {
+  background: #4569ed;
+  color: white;
+  border: none;
+  border-radius: 12px;
+  padding: 15px 25px;
+  cursor: pointer;
+}
+</style>
+</head>
+<body>
+
+<h1>Canvas Connection Test</h1>
+<p id="status">Waiting to connect</p>
+<button onclick="connect()">Test connection</button>
+
+<script>
+function connect() {
+  const popup = window.open(
+    "https://script.google.com/macros/s/AKfycbyd9a-OtW_kFfXqprk7WxqCKoQfIdlr3GIVs3X_UP-q_QjjCrOS39q7M6_YbVETJVAXEg/exec",
+    "_blank",
+    "width=650,height=750"
+  );
+
+  document.getElementById("status").textContent =
+    popup ? "Connection window opened" : "Popup blocked";
+}
+</script>
+
+</body>
+</html>
